@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ahdaui-app:latest
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ahdaui
+      DB_USERNAME: ahdaui
+      DB_PASSWORD: secret
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      OCTANE_SERVER: frankenphp
+    volumes:
+      - .:/app:cached
+      - ./vendor:/app/vendor
+      - ./storage:/app/storage
+    depends_on:
+      - postgres
+      - redis
+    command: sh -c "php artisan migrate --force && php artisan db:seed --class=DatabaseSeeder --force && php artisan octane:frankenphp --host=0.0.0.0 --port=8000 --workers=auto"
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ahdaui
+      POSTGRES_USER: ahdaui
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+volumes:
+  postgres_data:
